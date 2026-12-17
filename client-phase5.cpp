@@ -17,7 +17,7 @@
 #include <map>
 #include <unordered_set>
 #include <fcntl.h>
-#include <openssl/md5.h>
+#include "checksum.h"
 #include <thread>
 #include <mutex>
 #include <sstream>
@@ -42,61 +42,6 @@ struct client_info
     int client_num;
     int port;
 };
-
-unsigned long get_size_by_fd(int fd)
-{
-    struct stat statbuf;
-    if (fstat(fd, &statbuf) < 0)
-        exit(-1);
-    return statbuf.st_size;
-}
-
-string getstr_md5_sum(unsigned char *md)
-{
-    int i;
-    string result = "";
-    for (i = 0; i < MD5_DIGEST_LENGTH; i++)
-    {
-        char buffer[200];
-        sprintf(buffer, "%02x", md[i]);
-        string buffer_str = string(buffer);
-        result = result + buffer;
-    }
-    return result;
-}
-
-char *getMD5_hash(const string &file_path)
-{
-    int file_descript;
-    unsigned long file_size;
-    char *file_buffer;
-    unsigned char *result;
-
-    //cout<< "File path for MD_Hash: "<<file_path << endl;
-    file_descript = open(file_path.c_str(), O_RDONLY);
-    if (file_descript < 0)
-    {
-        fprintf(stderr, "Unable to open file: %d\n", file_descript);
-        return "\0";
-    }
-    //cout<< "Outside if "<<endl;
-
-    file_size = get_size_by_fd(file_descript);
-
-    //cout<<"Caluclated file size: "<< file_size<<endl;
-
-    result = (unsigned char *)malloc(file_size * sizeof(unsigned char));
-    file_buffer = (char *)mmap(0, file_size, PROT_READ, MAP_SHARED, file_descript, 0);
-    MD5((unsigned char *)file_buffer, file_size, result);
-    munmap(file_buffer, file_size);
-
-    string hash_md5 = getstr_md5_sum(result);
-    char *md_result = (char *)malloc((hash_md5.size() + 1) * sizeof(char));
-    strcpy(md_result, hash_md5.c_str());
-
-    // return md_result;
-    return md_result;
-}
 
 // Get sockaddr, IPv4 or IPv6:
 void *get_in_addr(struct sockaddr *sa)
@@ -2061,11 +2006,11 @@ int main(int argc, char *argv[])
         auto check_iter = receipts.find(file);
         if (check_iter != receipts.end())
         {
-            printf("Found %s at %d with MD5 %s at depth 1\n", file.c_str(), check_iter->second, getMD5_hash("./" + string(argv[2]) + "Downloaded/" + file));
+            printf("Found %s at %d with MD5 %s at depth 1\n", file.c_str(), check_iter->second, getMD5_hash("./" + string(argv[2]) + "Downloaded/" + file).c_str());
         }
         else if (files_at_depth2.find(file) != files_at_depth2.end())
         {
-            printf("Found %s at %d with MD5 %s at depth 2\n", file.c_str(), files_at_depth2.find(file)->second[0].first, getMD5_hash("./" + string(argv[2]) + "Downloaded/" + file));
+            printf("Found %s at %d with MD5 %s at depth 2\n", file.c_str(), files_at_depth2.find(file)->second[0].first, getMD5_hash("./" + string(argv[2]) + "Downloaded/" + file).c_str());
         }
         else
         {
